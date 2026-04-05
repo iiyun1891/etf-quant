@@ -1,0 +1,72 @@
+一键参数模型 v2 说明文档
+=================================
+
+功能概述
+--------
+`一键参数模型v2.py` 用于自动完成以下流程：
+- 调用 `sbv3.py`，搜索最佳 horizon 和 threshold 参数；
+- 读取 `label_distribution_results.csv`，提取 top3 最优参数组合；
+- 依次调用 `tev3.py`，完成 3 个模型的训练；
+- 输出训练好的模型和特征列，供实盘预测调用。
+
+使用方法
+--------
+1. 准备环境
+请确保以下文件存在：
+In_Day_Trade/
+├── 一键参数模型v2.py
+├── parameter_check/sbv3.py
+├── model/tev3.py
+├── config.py
+└── output/ （输出目录）
+
+2. 运行命令
+在项目根目录运行：
+python 一键参数模型v2.py
+
+3. 按提示输入日期
+起始日期（YYYY-MM-DD）：2025-07-01
+结束日期（YYYY-MM-DD，可留空=单日）：2025-07-01
+
+流程说明
+--------
+① 检查 sbv3 是否已执行
+- 若 output/label_distribution_results.csv 存在且结果完整，跳过；
+- 否则自动调用 sbv3.py 搜索最佳标签参数。
+
+② 读取 top3 最佳参数
+输出示例：
+[OK] Top3 参数组合：
+ - 组合1: horizon=20, threshold=0.003
+ - 组合2: horizon=30, threshold=0.004
+ - 组合3: horizon=40, threshold=0.005
+
+③ 分别训练 3 个模型
+调用 model/tev3.py，传入参数训练模型：
+python3 tev3.py y 20 0.003
+python3 tev3.py y 30 0.004
+python3 tev3.py y 40 0.005
+
+输出结果
+--------
+默认输出在 output/ 目录，包含：
+- model_etf.pkl、model_share.pkl：训练后的模型
+- feature_cols_etf.txt、feature_cols_share.txt：训练时用到的特征列
+- labeled_ret_hXXtYY.csv：带标签训练数据
+- horizon_threshold_hXXtYY.csv：参数记录
+
+参数说明
+--------
+| 脚本           | 参数                     | 说明                  |
+|----------------|--------------------------|-----------------------|
+| sbv3.py        | horizon, threshold        | 标签 horizon 和阈值   |
+| tev3.py        | horizon, threshold        | 模型训练参数         |
+| 环境变量       | IS_SERVER=1               | 固定写死，控制 config |
+
+注意事项
+--------
+- 日期格式必须为 YYYY-MM-DD；
+- 训练模型将覆盖 output/ 下原有模型文件；
+- 推荐每次训练前清空 output/，避免干扰；
+- sbv3 结果文件存在时可跳过标签搜索；
+- 当前默认训练 ETF，如需训练股票模型请修改 tev3.py 内部配置。

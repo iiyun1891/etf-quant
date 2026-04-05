@@ -1,0 +1,85 @@
+一键数据处理.py 说明文档
+=======================
+
+功能概述
+--------
+`一键数据处理.py` 是用于批量解析原始 A 股 Level2 行情数据的自动化脚本，核心功能包括：
+- 自动解压每日 Level2 压缩包（.tar.gz）
+- 执行多步骤的数据清洗、合并、涨停股筛选、快照数据解析
+- 自动跳过已完成日期，避免重复处理
+- 支持连续多日批处理
+- 最终输出标准化的 snapshot.csv，供后续训练、预测、回测使用
+
+使用方法
+--------
+1. 准备环境
+请确保以下文件和目录存在：
+In_Day_Trade/
+├── 一键数据处理.py
+├── hxv1.py                     # Level1、Level2 合并
+├── limit_up/blv2.py             # 涨停股筛选
+├── elv1.py                      # ETF/涨停股票提取
+├── data_loader/bpv2.py          # 快照解析
+├── /data3/level2/               # 原始 Level2 数据目录
+├── /data1/clean_data/           # 清洗结果目录
+└── /data1/parsed_data/          # snapshot.csv 输出目录
+
+2. 运行命令
+在项目根目录运行：
+python 一键数据处理.py
+
+3. 按提示输入日期
+请输入起始日期（格式：YYYY-MM-DD）：2025-07-01
+请输入结束日期（格式：YYYY-MM-DD，留空表示只处理一天）：2025-07-03
+
+自动依次处理 2025-07-01 ~ 2025-07-03。
+
+流程说明
+--------
+① 解压原始 Level2 压缩包
+自动查找 `/data3/level2/YYYYMMDD_A.tar.gz`，解压至 `/data3/level2/YYYYMMDD_A/`
+
+② 检查是否已完成
+逐步检查以下处理是否已完成，若完成则自动跳过：
+- hxv1.py：合并 Level1 / Level2 / 分笔 / 委托
+- blv2.py：生成每日涨停股票池
+- elv1.py：提取 ETF / 涨停股数据
+- bpv2.py：解析为 snapshot.csv
+
+③ 逐步调用子脚本
+未完成的步骤自动调用：
+python3 hxv1.py YYYY-MM-DD
+python3 limit_up/blv2.py YYYY-MM-DD
+python3 elv1.py YYYY-MM-DD
+python3 data_loader/bpv2.py YYYY-MM-DD
+
+④ 清理临时目录
+自动清理解压后多余目录，只保留必要的合并目录。
+
+⑤ 删除解压目录
+自动删除 `/data3/level2/YYYYMMDD_A/` 目录，释放磁盘空间。
+
+输出结果
+--------
+最终输出在：
+/data1/parsed_data/ETF/YYYYMMDD_A/*.csv
+/data1/parsed_data/share/YYYYMMDD_A/*.csv
+
+每个 CSV 为对应标的的 snapshot 快照行情，可直接用于训练与预测。
+
+参数说明
+--------
+| 脚本               | 功能                         |
+|--------------------|------------------------------|
+| hxv1.py            | 合并 Level1、分笔、委托等    |
+| blv2.py            | 生成每日涨停股票池           |
+| elv1.py            | 提取 ETF 和涨停股票数据     |
+| bpv2.py            | 解析 snapshot.csv           |
+
+注意事项
+--------
+- 日期格式必须为 YYYY-MM-DD；
+- 脚本会自动跳过已处理日期，无需重复操作；
+- 若某日压缩包不存在，直接跳过该日；
+- 原始数据目录 `/data3/level2/` 和输出目录需预先创建；
+- 清理步骤会删除中间结果，仅保留最终 snapshot.csv。
